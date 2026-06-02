@@ -2,82 +2,99 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project status: greenfield
+## What Infraser is
 
-This repository is **empty** at the time of writing — there is no application code yet. Infraser is a
-**full-stack web application** written in **TypeScript / Node.js**. This document defines the target
-architecture and the conventions every contributor (human or AI) should follow as the codebase is built.
-
-> When you scaffold or change real structure, **update this file to match reality**. Remove this notice
-> once the first working slice (one frontend route hitting one backend endpoint) exists, and replace any
-> "intended" wording below with what is actually true.
+A paid learning platform for **early-career engineers**: courses, tips & tricks, and standards/normative
+content. Free material is open; premium material is gated behind a subscription. It is a full-stack
+TypeScript app organized as an **npm workspaces monorepo**.
 
 ## Architecture
 
-Infraser is organized as an **npm workspaces monorepo** so the frontend, backend, and shared code live in
-one repo and share a single dependency graph and TypeScript config.
-
 ```
-apps/
-  web/        # Frontend — React + Vite (TypeScript). Browser UI.
-  api/        # Backend — Node.js + Express (TypeScript). HTTP/JSON API.
-packages/
-  shared/     # Types, validation schemas, and pure helpers imported by BOTH web and api.
+packages/shared/   # @infraser/shared — Zod schemas + inferred types shared by both apps (the wire contract)
+apps/api/          # @infraser/api    — Express + Prisma (SQLite) JSON API
+apps/web/          # @infraser/web    — React + Vite single-page app
 ```
 
-The single most important architectural rule: **`packages/shared` is the contract between frontend and
-backend.** Request/response shapes, domain types, and validation schemas live there and are imported by
-both `apps/web` and `apps/api`. Neither app defines its own copy of a shared type. When you change an API
-endpoint's shape, you change the type in `packages/shared` first, and the type errors surfaced in both apps
-are your to-do list. This is the mechanism that keeps client and server in sync — do not bypass it by
-hand-duplicating interfaces.
+The single most important rule: **`packages/shared` is the contract between frontend and backend.** Every
+shape that crosses the wire — request bodies, responses, domain types (`ResourceType`, `AccessTier`,
+`PublicUser`, …) — is defined there once as a Zod schema with an inferred type, and imported by both apps.
+Never hand-duplicate a cross-the-wire type in `apps/web` or `apps/api`. When you change an endpoint's
+shape, edit the schema in `packages/shared` first; the type errors that light up in both apps are your
+to-do list. Shared is consumed as **TypeScript source** (its `package.json` `exports` points at `src`), so
+there is no build step for it — tsx (api) and Vite (web) compile it on the fly.
 
-Data flow for a typical feature:
-1. Define/extend the type + validation schema in `packages/shared`.
-2. Implement (or update) the route handler in `apps/api`, validating input against the shared schema.
-3. Call it from `apps/web` using the shared types, so the compiler enforces the contract end-to-end.
+### How access gating works (the core domain rule)
+
+Premium content must never leak. The flow:
+
+- `apps/api/src/access.ts` exposes the one pure rule: `isLocked(tier, isPremium)`. It is unit-tested and
+  reused by every resource route — do not re-implement this check inline.
+- `GET /api/resources` returns **summaries only** (no `body`), each carrying a server-computed `locked`
+  flag. `GET /api/resources/:slug` returns the full `body` only when unlocked; otherwise it responds
+  **403** and the body never reaches the client.
+- A user becomes premium via `POST /api/subscription/checkout`. **This is currently a stub** that flips
+  `User.isPremium` directly so the gated-content flow is testable without payment credentials. Real Stripe
+  integration goes here (`apps/api/src/routes/subscription.ts`): create a Checkout Session, return its URL,
+  and flip `isPremium` from the webhook on success.
+
+### Auth
+
+JWT bearer tokens. `apps/api/src/auth.ts` holds the password hashing (bcryptjs), token signing, and the
+two middlewares: `requireAuth` (401s without a valid token) and `optionalAuth` (populates `req.userId`
+when present, never rejects — used by resource routes so anonymous users still see the free catalogue).
+The web app stores the token in `localStorage` and attaches it in `apps/web/src/api.ts`; auth state lives
+in `apps/web/src/auth-context.tsx`.
 
 ## Commands
 
-Run from the repo root unless noted. (These are the conventions to wire up in the root `package.json`
-`scripts` when scaffolding — keep the names stable so this section stays accurate.)
+Run from the repo root.
 
 | Task | Command |
 | --- | --- |
-| Install all workspace deps | `npm install` |
-| Run everything in dev (web + api) | `npm run dev` |
-| Run only the frontend | `npm run dev -w apps/web` |
-| Run only the backend | `npm run dev -w apps/api` |
-| Build all workspaces | `npm run build` |
-| Typecheck (no emit) | `npm run typecheck` |
-| Lint | `npm run lint` |
-| Auto-fix lint + format | `npm run lint -- --fix` |
-| Run all tests | `npm test` |
-| Run tests for one workspace | `npm test -w apps/api` |
-| Run a single test file | `npm test -w apps/api -- src/path/to/file.test.ts` |
-| Run tests matching a name | `npm test -w apps/api -- -t "partial test name"` |
+| Install deps | `npm install` |
+| First-time DB setup | `cp .env.example apps/api/.env` then `npm run db:push && npm run db:seed` |
+| Run api + web together | `npm run dev` |
+| Run only the api | `npm run dev -w apps/api` (http://localhost:4000) |
+| Run only the web | `npm run dev -w apps/web` (http://localhost:5173, proxies `/api` → 4000) |
+| Build everything | `npm run build` |
+| Typecheck everything | `npm run typecheck` |
+| Lint | `npm run lint` (`npm run lint -- --fix` to autofix) |
+| All tests | `npm test` |
+| Tests for one workspace | `npm test -w apps/api` |
+| A single test file | `npm test -w apps/api -- src/__tests__/access.test.ts` |
+| Tests matching a name | `npm test -w apps/api -- -t "isLocked"` |
+| Re-seed sample content | `npm run db:seed` |
 
-Tooling baseline: **Vitest** for tests, **ESLint + Prettier** for lint/format, `tsc --noEmit` for
-typechecking. Prefer adding a script to the relevant workspace and a root passthrough over running tools
-ad-hoc, so the commands above keep working.
+After editing `apps/api/prisma/schema.prisma`, run `npm run db:push` to sync the SQLite schema, then
+`npx prisma generate -w apps/api` if the client types changed.
 
 ## Conventions
 
-- **TypeScript is strict.** `strict: true` in the base tsconfig; do not weaken it per-workspace. Avoid
-  `any` — reach for `unknown` plus a validation schema at boundaries instead.
-- **Validate at the edges.** Untrusted input (HTTP request bodies, query params, env vars) is parsed
-  through a shared schema before it is trusted as a typed value. Inside the app, rely on the types.
-- **Shared types are the source of truth** (see Architecture). Frontend and backend import from
-  `packages/shared`; they never redeclare a shape that crosses the wire.
-- **Environment config** is read once at startup, validated, and passed down — not read from
-  `process.env` scattered through the code. Secrets stay in `.env` (gitignored); commit a `.env.example`
-  documenting required keys.
-- **Path/import style:** import shared code via the workspace package name (e.g. `@infraser/shared`),
-  not deep relative paths across workspace boundaries.
+- **TypeScript is strict** (`strict` + `noUncheckedIndexedAccess`, base config in `tsconfig.base.json`).
+  Don't weaken it per-workspace. `verbatimModuleSyntax` is on, so import types with `import type` (or an
+  inline `type` modifier).
+- **Validate at the edges.** Untrusted input (request bodies, query params, `process.env`) is parsed
+  through a Zod schema before it is trusted. `apps/api/src/env.ts` is the only place that reads
+  `process.env`; import the typed `env` object elsewhere rather than reaching into `process.env`.
+- **The api never trusts the client for access.** `locked`/premium decisions are computed server-side from
+  the DB, never from anything the client sends.
+- **No build step for `@infraser/shared`** — edit its source and both apps pick it up. The api runs via
+  `tsx` (no emit); only the web app produces a bundle (`vite build`).
+- Lint disables core `no-undef` for TS files on purpose (TypeScript already resolves identifiers); rely on
+  `npm run typecheck` to catch undefined references.
+
+## Gotchas
+
+- `apps/api/src/env.ts` falls back to an insecure default `JWT_SECRET` and a local SQLite `DATABASE_URL`
+  so the app boots without config; it logs a warning. Set real values via `apps/api/.env` before
+  deploying. The Prisma **CLI** (`db push`/`db seed`) reads `DATABASE_URL` from `apps/api/.env`, so that
+  file must exist for DB commands even though the running server has defaults.
+- The SQLite file lives at `apps/api/prisma/dev.db` and is gitignored. It is disposable — recreate it any
+  time with `npm run db:push && npm run db:seed`.
 
 ## Working in this repo
 
-- The active development branch is `claude/claude-md-docs-M7CHo`. Develop there; do not push to other
-  branches without explicit permission.
-- When you add a real build/test setup, **verify the commands in the table above actually run**, and edit
-  this file to reflect any names you changed. A CLAUDE.md that lies about its commands is worse than none.
+The active development branch is `claude/claude-md-docs-M7CHo`. Develop there; don't push to other
+branches without explicit permission. Keep this file in sync when you add commands, move the wire
+contract, or replace the payment stub with a real provider.
