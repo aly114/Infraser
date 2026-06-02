@@ -1,0 +1,29 @@
+# n8n — self-hosted workflow automation for Infraser.
+# Start with:  docker compose up -d n8n   (or: npm run n8n)
+# Open the editor at http://localhost:5678 and create the owner account.
+#
+# To wire an automation: add a Webhook node, copy its Production URL into
+# N8N_WEBHOOK_URL in .env, and the app will POST events (e.g. new subscriptions)
+# to it. See src/lib/n8n.ts.
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      # Bind IPv4 wildcard; n8n defaults to "::" which fails on IPv6-less hosts.
+      - N8N_LISTEN_ADDRESS=0.0.0.0
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=Europe/Bucharest
+      - N8N_SECURE_COOKIE=false
+      - N8N_RUNNERS_ENABLED=true
+    volumes:
+      # Named volume avoids host-vs-container uid permission issues.
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

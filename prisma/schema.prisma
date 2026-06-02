@@ -1,0 +1,31 @@
+// Infraser data model. SQLite for local dev; point DATABASE_URL at Postgres in prod.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  // Flipped to true by the (currently stubbed) subscription checkout.
+  isPremium    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+}
+
+model Resource {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  // ResourceType: "course" | "tip" | "normative" (validated via src/lib/schemas).
+  type      String
+  // AccessTier: "free" | "premium".
+  tier      String
+  title     String
+  summary   String
+  body      String
+  createdAt DateTime @default(now())
+}
