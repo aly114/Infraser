@@ -18,7 +18,8 @@ separate backend — the same app renders the UI and serves the API:
   small `"use client"` components.
 - `src/lib/` is the core: `db.ts` (Prisma singleton), `auth.ts` (sessions), `access.ts` (the gating rule),
   `schemas.ts` (Zod validation + domain types), `env.ts` (validated config), `n8n.ts` (automation hook).
-- Persistence is **Prisma + SQLite** (`prisma/schema.prisma`, two models: `User`, `Resource`).
+- Persistence is **Prisma + PostgreSQL** (`prisma/schema.prisma`, two models: `User`, `Resource`).
+  Schema changes go through **migrations** (`prisma/migrations/`), not `db push`.
 
 ### Access gating — the core domain rule
 
@@ -54,10 +55,10 @@ NoOp for a Send Email node once SMTP creds are added. Paste the webhook URL into
 ## Commands
 
 ```bash
-npm install
+npm install                  # also runs `prisma generate` (postinstall)
 cp .env.example .env
-npx prisma generate          # after install and after any schema change
-npm run db:push              # sync the SQLite schema
+npm run db:up                # start local Postgres (docker compose up -d db)
+npx prisma migrate dev       # apply migrations + regenerate client
 npm run db:seed              # load sample courses, tips, normative content
 npm run dev                  # Next.js dev server on http://localhost:3000
 npm run n8n                  # start n8n on http://localhost:5678 (Docker)
@@ -82,16 +83,29 @@ npm run n8n                  # start n8n on http://localhost:5678 (Docker)
 - **Server-first.** Default to server components + direct Prisma queries; reach for `"use client"` only for
   interactivity (forms, buttons). Keep route handlers for mutations.
 - Path alias `@/*` → `src/*`.
-- `r.tier`/`r.type` come from SQLite as `string`; narrow them through the `accessTierSchema` /
-  `resourceTypeSchema` (or `as AccessTier`) at the read site, since SQLite has no enums.
+- `r.tier`/`r.type` come from the DB as `string`; narrow them through the `accessTierSchema` /
+  `resourceTypeSchema` (or `as AccessTier`) at the read site, since the schema stores them as plain text.
+
+## Deployment (Vercel + managed Postgres)
+
+- Target is **Vercel** with a **managed Postgres** (Neon / Supabase / Vercel Postgres). SQLite is gone.
+- Vercel runs the **`vercel-build`** script (`prisma generate && prisma migrate deploy && next build`), so
+  migrations are applied automatically on every deploy. The plain `build` script stays clean (`next build`)
+  for local use.
+- Required env vars in the Vercel project: **`DATABASE_URL`** (pooled connection), **`DIRECT_URL`** (direct
+  connection, used by `migrate deploy`), **`JWT_SECRET`** (>= 16 chars — production refuses to boot without
+  it). `N8N_WEBHOOK_URL` is optional.
+- With Neon/Supabase, `DATABASE_URL` is the pooled (PgBouncer) URL and `DIRECT_URL` the direct one; the
+  Prisma `datasource` already wires `directUrl` so migrations use the non-pooled connection.
+- `prisma generate` runs in both `postinstall` and `vercel-build` so the client is never stale on Vercel's
+  cached installs. The generator includes the `rhel-openssl-3.0.x` binary target for the Lambda runtime.
 
 ## Gotchas
 
-- `src/lib/env.ts` falls back to an insecure default `JWT_SECRET` and a local SQLite `DATABASE_URL` so the
-  app boots with no `.env`. Set real values before deploying.
-- The SQLite file is `prisma/dev.db` (gitignored, disposable). Recreate any time with
-  `npm run db:push && npm run db:seed`. Run `npx prisma generate` after editing `prisma/schema.prisma`.
-- After changing `package.json` deps that include Prisma, regenerate the client (`npx prisma generate`).
+- `src/lib/env.ts` is strict in production: `DATABASE_URL` is always required and `JWT_SECRET` has no
+  insecure fallback (it must be >= 16 chars). In local dev `JWT_SECRET` defaults to an insecure value.
+- Local Postgres runs via `docker compose` (`npm run db:up`). After editing `prisma/schema.prisma`, create
+  a migration with `npx prisma migrate dev` (never `db push`) and commit `prisma/migrations/`.
 - n8n in Docker: the compose file sets `N8N_LISTEN_ADDRESS=0.0.0.0` (n8n defaults to IPv6 `::`, which fails
   on IPv6-less hosts) and uses a **named volume** `n8n_data` (a host bind mount hits uid permission errors
   because n8n runs as the `node` user). Don't revert these without a reason.

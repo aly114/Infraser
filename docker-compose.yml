@@ -6,6 +6,23 @@
 # N8N_WEBHOOK_URL in .env, and the app will POST events (e.g. new subscriptions)
 # to it. See src/lib/n8n.ts.
 services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=infraser
+      - POSTGRES_PASSWORD=infraser
+      - POSTGRES_DB=infraser
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U infraser"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   n8n:
     image: n8nio/n8n:latest
     restart: unless-stopped
@@ -27,3 +44,4 @@ services:
 
 volumes:
   n8n_data:
+  db_data:

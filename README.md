@@ -3,18 +3,18 @@
 Paid learning platform for early-career engineers — courses, tips & tricks, and standards/normative
 content (in Romanian). Free material is open; premium material is gated behind a subscription.
 
-A single **Next.js 16** app (App Router, React 19, TypeScript, Tailwind v4) with **Prisma + SQLite**, plus
-self-hosted **n8n** for automations.
+A single **Next.js 16** app (App Router, React 19, TypeScript, Tailwind v4) with **Prisma + PostgreSQL**,
+plus self-hosted **n8n** for automations. Deploys to **Vercel**.
 
 ## Quick start
 
 ```bash
-npm install
+npm install                # also runs prisma generate
 cp .env.example .env
-npx prisma generate
-npm run db:push      # create the SQLite schema
-npm run db:seed      # load sample courses, tips, and normative content
-npm run dev          # http://localhost:3000
+npm run db:up              # start local Postgres (Docker)
+npx prisma migrate dev     # apply migrations
+npm run db:seed            # load sample courses, tips, and normative content
+npm run dev                # http://localhost:3000
 ```
 
 Register an account, browse the free catalogue, and use **Activează Premium** on the account page to
@@ -40,6 +40,20 @@ subscriptions. See `src/lib/n8n.ts` and `n8n/workflows/README.md`.
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | lint |
 | `npm test` | unit tests (Vitest) |
+
+## Deploy to Vercel
+
+1. Create a managed Postgres (Neon, Supabase, or Vercel Postgres).
+2. Import the repo into Vercel (it auto-detects Next.js).
+3. Set these Environment Variables in the Vercel project:
+   - `DATABASE_URL` — pooled connection string
+   - `DIRECT_URL` — direct (non-pooled) connection string, used for migrations
+   - `JWT_SECRET` — a long random string (≥ 16 chars)
+   - `N8N_WEBHOOK_URL` — optional
+4. Deploy. Vercel runs `vercel-build` = `prisma generate && prisma migrate deploy && next build`, so the
+   schema migrations are applied automatically on every deploy.
+5. After the first deploy, seed content once against the production DB (locally, with prod `DATABASE_URL`):
+   `npm run db:seed`.
 
 See [CLAUDE.md](./CLAUDE.md) for architecture, conventions, and contributor guidance.
 
