@@ -6,12 +6,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  // Direct (non-pooled) connection for migrations. On Vercel + Neon/Supabase
-  // DATABASE_URL is the pooled URL and DIRECT_URL the direct one; locally both
-  // point at the same Postgres.
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {

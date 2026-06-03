@@ -46,10 +46,9 @@ subscriptions. See `src/lib/n8n.ts` and `n8n/workflows/README.md`.
 1. Create a managed Postgres (Neon, Supabase, or Vercel Postgres).
 2. Import the repo into Vercel (it auto-detects Next.js).
 3. Set these Environment Variables in the Vercel project:
-   - `DATABASE_URL` — connection string (**required**)
+   - `DATABASE_URL` — connection string (**required**). For Neon/Supabase use the standard/direct URL
+     (not the `-pooler` one), so migrations can run during the build.
    - `JWT_SECRET` — a long random string, ≥ 16 chars (**required**)
-   - `DIRECT_URL` — direct (non-pooled) connection for migrations (optional; falls back to `DATABASE_URL`.
-     Set it if your provider's pooled URL can't run migrations)
    - `N8N_WEBHOOK_URL` — optional
 4. Deploy. Vercel runs `vercel-build` = `prisma generate && prisma migrate deploy && next build`, so the
    schema migrations are applied automatically on every deploy.
