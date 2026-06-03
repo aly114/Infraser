@@ -92,9 +92,11 @@ npm run n8n                  # start n8n on http://localhost:5678 (Docker)
 - Vercel runs the **`vercel-build`** script (`prisma generate && prisma migrate deploy && next build`), so
   migrations are applied automatically on every deploy. The plain `build` script stays clean (`next build`)
   for local use.
-- Required env vars in the Vercel project: **`DATABASE_URL`** (pooled connection), **`DIRECT_URL`** (direct
-  connection, used by `migrate deploy`), **`JWT_SECRET`** (>= 16 chars — production refuses to boot without
-  it). `N8N_WEBHOOK_URL` is optional.
+- Required env vars in the Vercel project: **`DATABASE_URL`** (pooled connection) and **`JWT_SECRET`**
+  (>= 16 chars — production refuses to boot without it). **`DIRECT_URL`** (direct, non-pooled connection)
+  is optional: `vercel-build` falls back to `DATABASE_URL` when it is unset, but set it explicitly when your
+  provider's pooled URL can't run migrations (PgBouncer). `N8N_WEBHOOK_URL` is optional. The runtime only
+  needs `DATABASE_URL`.
 - With Neon/Supabase, `DATABASE_URL` is the pooled (PgBouncer) URL and `DIRECT_URL` the direct one; the
   Prisma `datasource` already wires `directUrl` so migrations use the non-pooled connection.
 - `prisma generate` runs in both `postinstall` and `vercel-build` so the client is never stale on Vercel's
