@@ -1,4 +1,4 @@
-import type { AccessTier } from "./schemas";
+import type { AccessTier } from "./content";
 
 /**
  * The single rule that gates premium content. Pure and dependency-free so it

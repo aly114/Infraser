@@ -1,7 +1,19 @@
 @import "tailwindcss";
 
+@theme {
+  --color-asphalt-950: #080b11;
+  --color-asphalt-900: #0d1320;
+  --color-asphalt-800: #131c2e;
+  --color-signal-400: #fbbf24;
+  --color-signal-500: #f59e0b;
+}
+
 :root {
   color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -10,5 +22,24 @@ body {
     -apple-system,
     "Segoe UI",
     Roboto,
+    Helvetica,
+    Arial,
     sans-serif;
+}
+
+/* Animated road-marking divider */
+@keyframes road-dash {
+  to {
+    background-position: -64px 0;
+  }
+}
+
+.road-line {
+  height: 4px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-signal-400) 0 32px,
+    transparent 32px 64px
+  );
+  animation: road-dash 1.6s linear infinite;
 }
