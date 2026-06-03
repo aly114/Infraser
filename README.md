@@ -26,8 +26,10 @@ unlock premium content (the checkout is a stub until Stripe is wired up).
 npm run n8n          # docker compose up -d n8n  ->  http://localhost:5678
 ```
 
-Create a Webhook node in n8n, copy its Production URL into `N8N_WEBHOOK_URL` in `.env`, and the app will
-POST events (e.g. `user.registered`, `subscription.activated`) to it. See `src/lib/n8n.ts`.
+Import the ready-made workflow `n8n/workflows/welcome-on-subscription.json` (Workflows → Import from File
+→ Activate), then set `N8N_WEBHOOK_URL="http://localhost:5678/webhook/infraser"` in `.env`. The app POSTs
+events (`user.registered`, `subscription.activated`) to it; the workflow prepares a welcome email on new
+subscriptions. See `src/lib/n8n.ts` and `n8n/workflows/README.md`.
 
 ## Common commands
 

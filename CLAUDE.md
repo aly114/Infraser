@@ -45,8 +45,11 @@ components and route handlers call `getCurrentUser()` — never trust the client
 `docker-compose.yml` runs a self-hosted **n8n** (workflow automation) on port 5678. The app fires
 fire-and-forget domain events to it via `src/lib/n8n.ts` → `triggerAutomation(event, data)`, which POSTs
 to `N8N_WEBHOOK_URL` when set (currently wired on `user.registered` and `subscription.activated`). To use
-it: `npm run n8n`, open http://localhost:5678, create a Webhook node, and paste its Production URL into
-`N8N_WEBHOOK_URL` in `.env`. Failures never break a request.
+it: `npm run n8n`, open http://localhost:5678, create the owner account, and **import**
+`n8n/workflows/welcome-on-subscription.json` (Workflows → Import from File → Activate). That first workflow
+listens on `POST /webhook/infraser`, branches on the event, and prepares a welcome email — swap its final
+NoOp for a Send Email node once SMTP creds are added. Paste the webhook URL into `N8N_WEBHOOK_URL` in
+`.env`. Failures never break a request.
 
 ## Commands
 
