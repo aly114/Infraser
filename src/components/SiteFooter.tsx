@@ -13,6 +13,7 @@ export function SiteFooter() {
           </div>
           <nav className="flex gap-6 text-sm text-slate-400">
             <Link href="/#catalog" className="hover:text-white">Catalog</Link>
+            <Link href="/articole" className="hover:text-white">Articole</Link>
             <Link href="/#preturi" className="hover:text-white">Prețuri</Link>
           </nav>
         </div>

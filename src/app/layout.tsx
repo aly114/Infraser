@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { AdScript } from "@/components/AdScript";
+import { ADSENSE_CLIENT, adsEnabled } from "@/lib/ads";
 
 export const metadata: Metadata = {
   title: "Infraser — învățare în infrastructură rutieră",
   description:
-    "Cursuri, tips & tricks și normative de infrastructură rutieră, explicate pe înțelesul inginerilor la început de drum.",
+    "Cursuri, tips & tricks, normative și articole de infrastructură rutieră, pe înțelesul inginerilor la început de drum.",
+  // AdSense site verification (only when configured).
+  ...(adsEnabled ? { other: { "google-adsense-account": ADSENSE_CLIENT } } : {}),
 };
 
 export default function RootLayout({
@@ -18,6 +22,7 @@ export default function RootLayout({
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />
+        <AdScript />
       </body>
     </html>
   );

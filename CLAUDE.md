@@ -17,14 +17,27 @@ commit `6a8ba10`); it will be reintroduced when the database comes back.
 A single **Next.js 16** app (App Router, Turbopack, React 19, TypeScript, **Tailwind v4**), rendered as
 **static pages** (SSG). No data fetching at runtime.
 
-- Content is **static data** in `src/lib/content.ts` — the typed catalogue (`Resource[]`, `ResourceType`,
-  `AccessTier`, `RESOURCE_SECTIONS`). This is the single source of truth and what a database would later
-  feed. `getResource(slug)` looks one up.
-- `src/app/` — `layout.tsx` (header/footer shell), `page.tsx` (landing: hero, features, catalogue,
-  pricing), `r/[slug]/page.tsx` (resource detail, prerendered via `generateStaticParams`).
-- `src/components/` — presentational + one client island: `SiteHeader`, `SiteFooter`, `RoadGraphic`
-  (hero SVG), `ResourceCard`, `Catalogue` (`"use client"` filter tabs), `icons.tsx`.
+- Content is **static data**: the catalogue in `src/lib/content.ts` (`Resource[]`, `ResourceType`,
+  `AccessTier`, `RESOURCE_SECTIONS`; `getResource(slug)`) and the blog in `src/lib/articles.ts`
+  (`Article[]`; `getArticle(slug)`, `formatDate`). These are the single source of truth and what a database
+  would later feed.
+- `src/app/` — `layout.tsx` (header/footer shell + AdSense loader), `page.tsx` (landing), `r/[slug]`
+  (resource detail), `articole` + `articole/[slug]` (blog index + article), `ads.txt` (route handler that
+  generates the AdSense ads.txt). All content pages are prerendered (`generateStaticParams`).
+- `src/components/` — presentational + client islands: `SiteHeader`, `SiteFooter`, `RoadGraphic` (hero
+  SVG), `ResourceCard`, `ArticleCard`, `Catalogue` (`"use client"` filter tabs), `AdUnit` (`"use client"`),
+  `AdScript`, `icons.tsx`.
 - `src/lib/access.ts` — the pure, unit-tested `isLocked(tier, isPremium)` gating rule.
+- `src/lib/ads.ts` — AdSense config read from `NEXT_PUBLIC_ADSENSE_CLIENT` (+ optional slot ids).
+
+### Ads / monetization (AdSense)
+
+Entirely optional and off by default, so the site still deploys with zero env vars. Set
+`NEXT_PUBLIC_ADSENSE_CLIENT` (e.g. `ca-pub-…`) to enable: `AdScript` injects the loader, the `ads.txt`
+route serves the verification line, and a `google-adsense-account` meta tag is added. `<AdUnit slot="…">`
+renders a real `<ins class="adsbygoogle">` only when both the client id and a slot are set (optional
+`NEXT_PUBLIC_ADSENSE_SLOT_*`); otherwise it shows a labelled placeholder in dev and nothing in production.
+**NEXT_PUBLIC_* vars are build-time** — set them in Vercel and redeploy for ads to appear.
 
 ### Access gating
 
@@ -60,7 +73,9 @@ npx vitest run src/lib/access.test.ts   # a single test file
 ## Deployment (Vercel)
 
 Zero-config: import the repo into Vercel (auto-detects Next.js) and deploy. **No environment variables,
-no database.** The build is `next build`; `/` is static and every `/r/[slug]` page is prerendered (SSG).
+no database.** The build is `next build`; every page is prerendered (static / SSG). To turn on ads later,
+add `NEXT_PUBLIC_ADSENSE_CLIENT` (and optional `NEXT_PUBLIC_ADSENSE_SLOT_ARTICLE` /
+`NEXT_PUBLIC_ADSENSE_SLOT_LIST`) in Vercel and redeploy.
 
 ## Bringing the backend back
 

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { resources } from "@/lib/content";
+import { articles } from "@/lib/articles";
 import { Catalogue } from "@/components/Catalogue";
+import { ArticleCard } from "@/components/ArticleCard";
 import { RoadGraphic } from "@/components/RoadGraphic";
 import { CourseIcon, TipIcon, NormativeIcon } from "@/components/icons";
 
@@ -11,6 +13,7 @@ export default function Home() {
       <Stats />
       <Features />
       <CatalogueSection />
+      <ArticlesTeaser />
       <Pricing />
       <CtaBanner />
     </>
@@ -130,6 +133,28 @@ function CatalogueSection() {
         </p>
       </div>
       <Catalogue resources={resources} />
+    </section>
+  );
+}
+
+function ArticlesTeaser() {
+  const latest = [...articles].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 3);
+  return (
+    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <div className="mb-8 flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight text-white">Articole recente</h2>
+          <p className="mt-2 text-slate-400">Citește gratuit despre drumuri, autostrăzi și meserie.</p>
+        </div>
+        <Link href="/articole" className="shrink-0 text-sm font-semibold text-signal-400 hover:underline">
+          Vezi toate →
+        </Link>
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {latest.map((article) => (
+          <ArticleCard key={article.slug} article={article} />
+        ))}
+      </div>
     </section>
   );
 }

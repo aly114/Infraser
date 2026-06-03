@@ -10,8 +10,8 @@ export function SiteHeader() {
         </Link>
 
         <nav className="hidden items-center gap-7 text-sm text-slate-300 md:flex">
-          <Link href="/#cursuri" className="transition hover:text-white">Cursuri</Link>
           <Link href="/#catalog" className="transition hover:text-white">Catalog</Link>
+          <Link href="/articole" className="transition hover:text-white">Articole</Link>
           <Link href="/#preturi" className="transition hover:text-white">Prețuri</Link>
         </nav>
 
