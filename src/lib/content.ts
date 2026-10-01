@@ -20,11 +20,42 @@ export interface Resource {
   duration: string;
 }
 
-export const RESOURCE_SECTIONS: { type: ResourceType; label: string; description: string }[] = [
-  { type: "course", label: "Cursuri", description: "Trasee complete, de la fundamente la proiect." },
-  { type: "tip", label: "Tips & tricks", description: "Lecții scurte, direct din teren." },
-  { type: "normative", label: "Normative", description: "Standardele rutiere, pe înțelesul tău." },
+export interface ResourceSection {
+  type: ResourceType;
+  /** Plural label, used for tabs and headings. */
+  label: string;
+  /** Singular label, used on a single resource. */
+  singular: string;
+  /** Prefix of the catalogue code (C-01, T-01, N-01). */
+  code: string;
+  description: string;
+}
+
+export const RESOURCE_SECTIONS: ResourceSection[] = [
+  {
+    type: "course",
+    label: "Cursuri",
+    singular: "Curs",
+    code: "C",
+    description: "Trasee complete, de la fundamente la proiect.",
+  },
+  {
+    type: "tip",
+    label: "Tips & tricks",
+    singular: "Tip din teren",
+    code: "T",
+    description: "Lecții scurte, direct din teren: ce verifici și ce greșeli eviți.",
+  },
+  {
+    type: "normative",
+    label: "Normative",
+    singular: "Normativ",
+    code: "N",
+    description: "AND, CD, STAS și SR EN, traduse în pași clari și aplicabili.",
+  },
 ];
+
+export const LEVELS: Resource["level"][] = ["Începător", "Intermediar", "Avansat"];
 
 export const resources: Resource[] = [
   {
@@ -109,6 +140,56 @@ export const resources: Resource[] = [
   },
 ];
 
+/**
+ * Recommended order for someone just starting out: free material first, then the
+ * first premium course. Slugs must exist in `resources` (checked by tests).
+ */
+export const LEARNING_PATH: string[] = [
+  "normative-rutiere-esentiale",
+  "fundamentele-proiectarii-drumurilor",
+  "semnalizarea-rutiera-temporara",
+  "asternerea-asfaltului-verificari",
+  "dimensionarea-structurilor-rutiere",
+];
+
+/** Romanian count: "1 material", "8 materiale", "20 de materiale". */
+export function materialsLabel(count: number): string {
+  if (count === 1) return "1 material";
+  const rest = count % 100;
+  return count >= 20 && (rest === 0 || rest >= 20) ? `${count} de materiale` : `${count} materiale`;
+}
+
 export function getResource(slug: string): Resource | undefined {
   return resources.find((r) => r.slug === slug);
+}
+
+export function getSection(type: ResourceType): ResourceSection {
+  return RESOURCE_SECTIONS.find((s) => s.type === type)!;
+}
+
+/** Stable catalogue code, e.g. "C-02" for the second course. */
+export function resourceCode(resource: Resource): string {
+  const sameType = resources.filter((r) => r.type === resource.type);
+  const index = sameType.findIndex((r) => r.slug === resource.slug);
+  return `${getSection(resource.type).code}-${String(index + 1).padStart(2, "0")}`;
+}
+
+export function getLearningPath(): Resource[] {
+  return LEARNING_PATH.map((slug) => getResource(slug)!);
+}
+
+/** Position of a resource in the learning path, with its neighbours. */
+export function getPathStep(slug: string) {
+  const index = LEARNING_PATH.indexOf(slug);
+  if (index === -1) return undefined;
+  const path = getLearningPath();
+  return { index, total: path.length, prev: path[index - 1], next: path[index + 1] };
+}
+
+/** Other resources of the same type first, then the rest; never the resource itself. */
+export function getRelated(resource: Resource, count = 3): Resource[] {
+  const others = resources.filter((r) => r.slug !== resource.slug);
+  const sameType = others.filter((r) => r.type === resource.type);
+  const rest = others.filter((r) => r.type !== resource.type);
+  return [...sameType, ...rest].slice(0, count);
 }

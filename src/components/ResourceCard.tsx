@@ -1,41 +1,44 @@
 import Link from "next/link";
 import type { Resource } from "@/lib/content";
-import { isLocked } from "@/lib/access";
-import { TYPE_ICON, LockIcon } from "./icons";
+import { getSection, resourceCode } from "@/lib/content";
+import { ArrowIcon, ClockIcon, TypeSign } from "./icons";
+import { LevelMeter, TierBadge } from "./ui";
 
+/** Catalogue card, laid out like a small technical data sheet. */
 export function ResourceCard({ resource }: { resource: Resource }) {
-  const Icon = TYPE_ICON[resource.type];
-  const locked = isLocked(resource.tier, false);
+  const section = getSection(resource.type);
 
   return (
     <Link
       href={`/r/${resource.slug}`}
-      className="group relative flex h-full flex-col rounded-2xl border border-white/10 bg-asphalt-900 p-5 transition hover:-translate-y-0.5 hover:border-signal-400/50 hover:bg-asphalt-800"
+      className="group flex h-full flex-col rounded-[4px] border border-rule bg-paper-raised transition-[border-color,box-shadow] hover:border-ink hover:shadow-[4px_4px_0_0_var(--ink)]"
     >
-      <div className="mb-4 flex items-center justify-between">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-signal-400">
-          <Icon className="h-5 w-5" />
+      <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-3">
+        <span className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-wider text-ink-3">
+          <TypeSign type={resource.type} className="h-6 w-6" />
+          <span>
+            <span className="text-ink">{resourceCode(resource)}</span> · {section.singular}
+          </span>
         </span>
-        {locked ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-signal-400/10 px-2.5 py-1 text-xs font-medium text-signal-400">
-            <LockIcon className="h-3.5 w-3.5" /> Premium
-          </span>
-        ) : (
-          <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
-            Gratuit
-          </span>
-        )}
+        <TierBadge tier={resource.tier} />
       </div>
 
-      <h3 className="text-base font-semibold text-white group-hover:text-signal-400">
-        {resource.title}
-      </h3>
-      <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-400">{resource.summary}</p>
+      <div className="flex flex-1 flex-col px-5 pb-5 pt-4">
+        <h3 className="font-display text-2xl font-semibold leading-tight tracking-tight">
+          {resource.title}
+        </h3>
+        <p className="mt-2 flex-1 leading-relaxed text-ink-2">{resource.summary}</p>
 
-      <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
-        <span>{resource.level}</span>
-        <span className="h-1 w-1 rounded-full bg-slate-600" />
-        <span>{resource.duration}</span>
+        <div className="mt-5 flex items-center justify-between gap-3 font-mono text-xs text-ink-3">
+          <span className="flex items-center gap-4">
+            <LevelMeter level={resource.level} />
+            <span className="inline-flex items-center gap-1.5">
+              <ClockIcon className="h-3.5 w-3.5" />
+              {resource.duration}
+            </span>
+          </span>
+          <ArrowIcon className="h-5 w-5 text-ink transition-transform group-hover:translate-x-1" />
+        </div>
       </div>
     </Link>
   );

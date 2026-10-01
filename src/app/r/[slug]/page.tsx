@@ -1,17 +1,41 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getResource, resources } from "@/lib/content";
+import {
+  type Resource,
+  getPathStep,
+  getRelated,
+  getResource,
+  getSection,
+  resourceCode,
+  resources,
+} from "@/lib/content";
 import { isLocked } from "@/lib/access";
-import { TYPE_ICON, LockIcon } from "@/components/icons";
+import { catalogueHref } from "@/lib/catalogue";
+import { OG_DEFAULTS } from "@/lib/site";
+import { ResourceCard } from "@/components/ResourceCard";
+import { ArrowIcon, ArrowLeftIcon, ClockIcon, LockIcon, TypeSign } from "@/components/icons";
+import { Kicker, LevelMeter, TierBadge, button } from "@/components/ui";
 
 export function generateStaticParams() {
   return resources.map((r) => ({ slug: r.slug }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
   const { slug } = await params;
   const resource = getResource(slug);
-  return { title: resource ? `${resource.title} — Infraser` : "Infraser" };
+  if (!resource) return {};
+  const url = `/r/${resource.slug}`;
+  return {
+    title: resource.title,
+    description: resource.summary,
+    alternates: { canonical: url },
+    openGraph: { ...OG_DEFAULTS, title: resource.title, description: resource.summary, url },
+  };
 }
 
 export default async function ResourcePage({
@@ -23,59 +47,186 @@ export default async function ResourcePage({
   const resource = getResource(slug);
   if (!resource) notFound();
 
-  const Icon = TYPE_ICON[resource.type];
+  const section = getSection(resource.type);
+  const code = resourceCode(resource);
+  // Frontend-only build: there is no signed-in subscriber, so premium stays locked.
   const locked = isLocked(resource.tier, false);
+  const step = getPathStep(resource.slug);
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <Link href="/#catalog" className="text-sm text-signal-400 hover:underline">
-        ← Înapoi la catalog
-      </Link>
+    <article>
+      <header className="border-b border-rule">
+        <div className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6">
+          <nav aria-label="Navigare ierarhică">
+            <ol className="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-wider text-ink-3">
+              <li><Link href="/catalog" className="hover:text-ink">Catalog</Link></li>
+              <li aria-hidden>/</li>
+              <li><Link href={catalogueHref({ type: resource.type })} className="hover:text-ink">{section.label}</Link></li>
+              <li aria-hidden>/</li>
+              <li aria-current="page" className="text-ink">{code}</li>
+            </ol>
+          </nav>
 
-      <div className="mt-6 flex items-center gap-3 text-sm text-slate-400">
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white/5 text-signal-400">
-          <Icon className="h-5 w-5" />
-        </span>
-        <span>{resource.level}</span>
-        <span className="h-1 w-1 rounded-full bg-slate-600" />
-        <span>{resource.duration}</span>
+          <div className="mt-10 flex flex-col gap-6 sm:flex-row sm:items-start">
+            <TypeSign type={resource.type} className="h-16 w-16 shrink-0" />
+            <div className="max-w-3xl">
+              <p className="font-mono text-xs uppercase tracking-wider text-ink-3">
+                {code} · {section.singular}
+              </p>
+              <h1 className="mt-3 font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl">
+                {resource.title}
+              </h1>
+              <p className="mt-5 text-xl leading-relaxed text-ink-2">{resource.summary}</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-6xl gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_18rem] lg:gap-16">
+        <div className="min-w-0">
+          {locked ? (
+            <Paywall resource={resource} />
+          ) : (
+            <div className="prose-road max-w-[68ch]">
+              {resource.body.split(/\n{2,}/).map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
+          )}
+          {step && <PathNav step={step} />}
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <dl className="rounded-[4px] border border-ink bg-paper-raised text-sm">
+            <p className="border-b border-ink px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider">
+              Fișa materialului
+            </p>
+            {[
+              ["Cod", <span key="c" className="font-mono">{code}</span>],
+              ["Tip", section.singular],
+              ["Nivel", <LevelMeter key="l" level={resource.level} />],
+              ["Durată", (
+                <span key="d" className="inline-flex items-center gap-1.5">
+                  <ClockIcon className="h-4 w-4" />
+                  {resource.duration}
+                </span>
+              )],
+              ["Acces", <TierBadge key="a" tier={resource.tier} />],
+            ].map(([term, value]) => (
+              <div key={term as string} className="flex items-center justify-between gap-4 border-b border-rule px-4 py-3 last:border-b-0">
+                <dt className="font-mono text-xs uppercase tracking-wider text-ink-3">{term}</dt>
+                <dd className="text-right font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
       </div>
 
-      <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-        {resource.title}
-      </h1>
-      <p className="mt-3 text-lg text-slate-300">{resource.summary}</p>
-
-      <div className="my-8 road-line" />
-
-      {locked ? (
-        <Paywall />
-      ) : (
-        <div className="whitespace-pre-wrap text-[15px] leading-8 text-slate-200">
-          {resource.body}
+      <section aria-labelledby="similare" className="border-t border-rule bg-paper-raised">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <h2 id="similare" className="font-display text-3xl font-bold tracking-tight">
+            Mai departe în catalog
+          </h2>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {getRelated(resource, 3).map((r) => (
+              <ResourceCard key={r.slug} resource={r} />
+            ))}
+          </div>
         </div>
-      )}
+      </section>
     </article>
   );
 }
 
-function Paywall() {
+/**
+ * Premium content is not rendered at all. Premium is not on sale yet, so the
+ * paywall says so plainly and points to free material instead of a dead end.
+ */
+function Paywall({ resource }: { resource: Resource }) {
+  const freeAlternatives = getRelated(resource, resources.length)
+    .filter((r) => r.tier === "free")
+    .slice(0, 3);
+
   return (
-    <div className="rounded-2xl border border-signal-400/40 bg-gradient-to-b from-signal-400/10 to-transparent p-8 text-center">
-      <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-signal-400/15 text-signal-400">
-        <LockIcon className="h-6 w-6" />
-      </span>
-      <h2 className="mt-4 text-xl font-bold text-white">Conținut premium</h2>
-      <p className="mx-auto mt-2 max-w-md text-slate-400">
-        Acest material face parte din abonamentul Infraser Premium. Deblochează toate cursurile,
-        trucurile și normativele.
-      </p>
-      <Link
-        href="/#preturi"
-        className="mt-6 inline-block rounded-lg bg-signal-400 px-6 py-3 text-sm font-semibold text-asphalt-950 transition hover:bg-signal-500"
-      >
-        Vezi planurile
-      </Link>
+    <div className="rounded-[4px] border border-ink bg-paper-raised">
+      <div className="flex flex-col gap-4 border-b border-rule p-6 sm:flex-row sm:p-8">
+        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[4px] bg-signal text-on-signal">
+          <LockIcon className="h-6 w-6" />
+        </span>
+        <div>
+          <h2 className="font-display text-3xl font-bold tracking-tight">Material Premium</h2>
+          <p className="mt-2 leading-relaxed text-ink-2">
+            Acest material face parte din Infraser Premium, care se lansează în curând. Până atunci,
+            materialele gratuite sunt complete și se deschid fără cont.
+          </p>
+        </div>
+      </div>
+      <div className="p-6 sm:p-8">
+        <Kicker>Continuă cu un material gratuit</Kicker>
+        <ul className="mt-3 divide-y divide-rule">
+          {freeAlternatives.map((r) => (
+            <li key={r.slug}>
+              <Link href={`/r/${r.slug}`} className="group flex items-center justify-between gap-4 py-3.5">
+                <span>
+                  <span className="mr-2 font-mono text-xs text-ink-3">{resourceCode(r)}</span>
+                  <span className="font-semibold group-hover:underline group-hover:decoration-signal group-hover:decoration-[3px] group-hover:underline-offset-4">
+                    {r.title}
+                  </span>
+                </span>
+                <ArrowIcon className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link href="/#preturi" className={`${button.secondary} mt-6`}>
+          Despre Premium
+        </Link>
+      </div>
     </div>
+  );
+}
+
+function PathNav({ step }: { step: NonNullable<ReturnType<typeof getPathStep>> }) {
+  return (
+    <nav aria-label="Traseu recomandat" className="mt-12 rounded-[4px] border border-rule">
+      <div className="flex items-center justify-between gap-4 border-b border-rule px-5 py-3">
+        <p className="font-mono text-xs uppercase tracking-wider text-ink-3">
+          Traseu recomandat · oprirea {step.index + 1} din {step.total}
+        </p>
+        <span className="flex gap-1" aria-hidden>
+          {Array.from({ length: step.total }, (_, i) => (
+            <span key={i} className={`h-1.5 w-5 ${i <= step.index ? "bg-signal" : "bg-rule"}`} />
+          ))}
+        </span>
+      </div>
+      <div className="grid divide-y divide-rule sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        {step.prev ? (
+          <Link href={`/r/${step.prev.slug}`} className="group flex flex-col gap-1 p-5 hover:bg-paper-raised">
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-ink-3">
+              <ArrowLeftIcon className="h-3.5 w-3.5" /> Anterior
+            </span>
+            <span className="font-semibold">{step.prev.title}</span>
+          </Link>
+        ) : (
+          <Link href="/#traseu" className="flex flex-col gap-1 p-5 hover:bg-paper-raised">
+            <span className="font-mono text-xs uppercase tracking-wider text-ink-3">Începutul traseului</span>
+            <span className="font-semibold">Vezi toate opririle</span>
+          </Link>
+        )}
+        {step.next ? (
+          <Link href={`/r/${step.next.slug}`} className="group flex flex-col gap-1 p-5 text-right hover:bg-paper-raised">
+            <span className="inline-flex items-center justify-end gap-1.5 font-mono text-xs uppercase tracking-wider text-ink-3">
+              Următorul <ArrowIcon className="h-3.5 w-3.5" />
+            </span>
+            <span className="font-semibold">{step.next.title}</span>
+          </Link>
+        ) : (
+          <Link href="/catalog" className="flex flex-col gap-1 p-5 text-right hover:bg-paper-raised">
+            <span className="font-mono text-xs uppercase tracking-wider text-ink-3">Capătul traseului</span>
+            <span className="font-semibold">Explorează tot catalogul</span>
+          </Link>
+        )}
+      </div>
+    </nav>
   );
 }

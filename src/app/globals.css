@@ -1,45 +1,190 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. The look is "drafting sheet + road signage": warm drafting
+ * paper, near-black ink, signal yellow (road marking) and motorway-sign green.
+ * Colours are CSS variables so the whole site follows the OS light/dark mode;
+ * `@theme inline` exposes them as normal Tailwind classes (bg-paper, text-ink…).
+ */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-asphalt: var(--asphalt);
+  --color-asphalt-2: var(--asphalt-2);
+  --color-on-asphalt: var(--on-asphalt);
+  --color-on-asphalt-2: var(--on-asphalt-2);
+  --color-signal: var(--signal);
+  --color-signal-strong: var(--signal-strong);
+  --color-on-signal: var(--on-signal);
+  --color-free: var(--free);
+  --color-free-tint: var(--free-tint);
+
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Road-sign colours are the same in both themes. */
 @theme {
-  --color-asphalt-950: #080b11;
-  --color-asphalt-900: #0d1320;
-  --color-asphalt-800: #131c2e;
-  --color-signal-400: #fbbf24;
-  --color-signal-500: #f59e0b;
+  --color-sign-blue: #0b4ea2;
+  --color-sign-red: #c8102e;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
+
+  --paper: #f3f0e8;
+  --paper-raised: #fbfaf6;
+  --ink: #16181c;
+  --ink-2: #40454d;
+  --ink-3: #5a5f68;
+  --rule: #dcd6c8;
+  --rule-strong: #b3ab98;
+  --grid: rgb(22 24 28 / 0.055);
+  --asphalt: #1b1e23;
+  --asphalt-2: #282c33;
+  --on-asphalt: #eeebe4;
+  --on-asphalt-2: #a9aeb6;
+  --signal: #ffc20e;
+  --signal-strong: #f0b000;
+  --on-signal: #16181c;
+  --free: #006b3a;
+  --free-tint: rgb(0 107 58 / 0.09);
+  --marker-bg: #ffc20e;
+  --marker-fg: currentColor;
+
+  /* Cross-section drawing (layers from the wearing course down to the fill). */
+  --cs-1: #2b2f36;
+  --cs-2: #3e434b;
+  --cs-3: #5b626c;
+  --cs-4: #cbbfa5;
+  --cs-5: #dcd1b9;
+  --cs-fill: #e8e0cd;
+  --cs-mark: rgb(22 24 28 / 0.3);
 }
 
-html {
-  scroll-behavior: smooth;
-}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101215;
+    --paper-raised: #171a1e;
+    --ink: #edeae3;
+    --ink-2: #bfc3c9;
+    --ink-3: #969ba4;
+    --rule: #2a2e35;
+    --rule-strong: #434852;
+    --grid: rgb(237 234 227 / 0.045);
+    --asphalt: #1d2026;
+    --asphalt-2: #2a2e35;
+    --free: #4cc98a;
+    --free-tint: rgb(76 201 138 / 0.12);
+    /* A yellow band under light text turns muddy on dark paper: colour the words instead. */
+    --marker-bg: transparent;
+    --marker-fg: var(--signal);
 
-body {
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
-}
-
-/* Animated road-marking divider */
-@keyframes road-dash {
-  to {
-    background-position: -64px 0;
+    --cs-1: #4b515b;
+    --cs-2: #5c626d;
+    --cs-3: #727985;
+    --cs-4: #6c6553;
+    --cs-5: #575143;
+    --cs-fill: #2c2922;
+    --cs-mark: rgb(237 234 227 / 0.28);
   }
 }
 
-.road-line {
-  height: 4px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--color-signal-400) 0 32px,
-    transparent 32px 64px
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Paired with data-scroll-behavior="smooth" on <html> so Next.js disables it
+     during route changes (otherwise a new page can stop part-way down). */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "kern", "liga";
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Leave room for the sticky header when jumping to an anchor. */
+  [id] {
+    scroll-margin-top: 6rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+}
+
+/* Faint drafting-paper grid. */
+@utility drafting-grid {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Highlighter stroke behind a phrase. */
+@utility marker {
+  color: var(--marker-fg);
+  background-image: linear-gradient(
+    transparent 62%,
+    var(--marker-bg) 62%,
+    var(--marker-bg) 92%,
+    transparent 92%
   );
-  animation: road-dash 1.6s linear infinite;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+@layer components {
+  /* Dashed centre line, as painted on the road. */
+  .road-dash {
+    height: 4px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--signal) 0 40px,
+      transparent 40px 72px
+    );
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .road-dash-moving {
+      animation: road-dash 2.4s linear infinite;
+    }
+  }
+
+  /* Long-form reading text (articles, resource bodies). */
+  .prose-road {
+    font-size: 1.125rem;
+    line-height: 1.8;
+    color: var(--ink-2);
+  }
+
+  .prose-road > * + * {
+    margin-top: 1.4em;
+  }
+}
+
+@keyframes road-dash {
+  to {
+    background-position: -72px 0;
+  }
 }

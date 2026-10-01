@@ -1,21 +1,28 @@
 import Link from "next/link";
-import { resources } from "@/lib/content";
-import { articles } from "@/lib/articles";
-import { Catalogue } from "@/components/Catalogue";
-import { ArticleCard } from "@/components/ArticleCard";
-import { RoadGraphic } from "@/components/RoadGraphic";
-import { CourseIcon, TipIcon, NormativeIcon } from "@/components/icons";
+import {
+  RESOURCE_SECTIONS,
+  getLearningPath,
+  getSection,
+  materialsLabel,
+  resources,
+} from "@/lib/content";
+import { articles, latestArticles } from "@/lib/articles";
+import { catalogueHref } from "@/lib/catalogue";
+import { CrossSection } from "@/components/CrossSection";
+import { ArticleRow } from "@/components/ArticleRow";
+import { ArrowIcon, ClockIcon, TypeSign } from "@/components/icons";
+import { Kicker, SectionHeading, TierBadge, button } from "@/components/ui";
 
 export default function Home() {
   return (
     <>
       <Hero />
-      <Stats />
-      <Features />
-      <CatalogueSection />
-      <ArticlesTeaser />
+      <RoadStrip />
+      <Sections />
+      <LearningPath />
+      <LatestArticles />
       <Pricing />
-      <CtaBanner />
+      <FirstStep />
     </>
   );
 }
@@ -24,233 +31,276 @@ function Hero() {
   return (
     <section className="relative overflow-hidden">
       <div
-        className="pointer-events-none absolute inset-0 opacity-60"
-        style={{
-          background:
-            "radial-gradient(60% 50% at 70% 10%, rgba(245,158,11,0.12), transparent 70%)",
-        }}
+        aria-hidden
+        className="drafting-grid absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
       />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
+      <div className="relative mx-auto grid max-w-6xl gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14 lg:pb-24 lg:pt-20">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-signal-400">
-            Platformă de învățare · Infrastructură rutieră
-          </span>
-          <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
-            Învață drumurile, <span className="text-signal-400">de la teren la proiect</span>
+          <Kicker>km 0+000 · punctul de plecare</Kicker>
+          <h1 className="mt-6 font-display text-[3.4rem] font-bold leading-[0.95] tracking-tight sm:text-7xl lg:text-[5.25rem]">
+            Infrastructură rutieră, învățată <span className="marker">strat cu strat.</span>
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
-            Cursuri, trucuri din șantier și normative rutiere explicate clar, pentru ingineri la
-            început de drum. Construiește-ți baza solidă, pas cu pas.
+          <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-2 sm:text-xl">
+            Cursuri, tips din șantier și normative explicate clar — pentru ingineri la început de
+            drum care vor să treacă de la teorie la primul proiect.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="#catalog"
-              className="rounded-lg bg-signal-400 px-5 py-3 text-sm font-semibold text-asphalt-950 transition hover:bg-signal-500"
-            >
-              Explorează catalogul
+          <div className="mt-9 flex flex-wrap gap-3">
+            <Link href={catalogueHref({ tier: "free" })} className={button.primary}>
+              Începe cu materialele gratuite
+              <ArrowIcon className="h-4 w-4" />
             </Link>
-            <Link
-              href="#preturi"
-              className="rounded-lg border border-white/15 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/5"
-            >
-              Vezi prețurile
+            <Link href="#traseu" className={button.secondary}>
+              Vezi traseul recomandat
             </Link>
           </div>
         </div>
-        <div className="relative">
-          <RoadGraphic className="w-full drop-shadow-2xl" />
-        </div>
+        <CrossSection />
       </div>
-      <div className="road-line mx-auto max-w-6xl" />
     </section>
   );
 }
 
-const STATS = [
-  { value: "8+", label: "Materiale publicate" },
-  { value: "3", label: "Categorii: cursuri, tips, normative" },
-  { value: "100%", label: "Conținut în limba română" },
-];
+/** The stats, laid out as a two-lane road seen from above. */
+function RoadStrip() {
+  const stats = [
+    { value: resources.length, label: "materiale în catalog" },
+    { value: resources.filter((r) => r.tier === "free").length, label: "gratuite, fără cont" },
+    { value: articles.length, label: "articole de citit" },
+    { value: RESOURCE_SECTIONS.length, label: "categorii de conținut" },
+  ];
 
-function Stats() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <dl className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-        {STATS.map((s) => (
-          <div key={s.label} className="rounded-2xl border border-white/10 bg-asphalt-900 p-6 text-center">
-            <dt className="text-3xl font-bold text-signal-400">{s.value}</dt>
-            <dd className="mt-1 text-sm text-slate-400">{s.label}</dd>
+    <section aria-label="Pe scurt" className="bg-asphalt pb-3 pt-3 text-on-asphalt">
+      <div className="h-[3px] bg-on-asphalt/70" aria-hidden />
+      <dl className="mx-auto grid max-w-6xl grid-cols-2 px-4 sm:px-6 md:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="flex flex-col-reverse gap-1 px-1 py-7 md:px-0">
+            <dt className="font-mono text-xs uppercase tracking-wider text-on-asphalt-2">{s.label}</dt>
+            <dd className="font-display text-6xl font-bold leading-none text-signal">{s.value}</dd>
           </div>
         ))}
       </dl>
+      <div className="road-dash road-dash-moving" aria-hidden />
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-end px-4 font-mono text-xs uppercase tracking-wider text-on-asphalt-2 sm:px-6">
+        Direcția: primul tău proiect →
+      </div>
+      <div className="h-[3px] bg-on-asphalt/70" aria-hidden />
     </section>
   );
 }
 
-const FEATURES = [
-  {
-    Icon: CourseIcon,
-    title: "Cursuri structurate",
-    text: "Trasee complete de la geometria drumului la dimensionarea structurilor rutiere.",
-  },
-  {
-    Icon: TipIcon,
-    title: "Tips din teren",
-    text: "Lecții scurte despre ce verifici pe șantier și greșelile pe care să le eviți.",
-  },
-  {
-    Icon: NormativeIcon,
-    title: "Normative pe înțeles",
-    text: "AND, CD, STAS și SR EN, traduse în pași clari și aplicabili.",
-  },
-];
-
-function Features() {
+function Sections() {
   return (
-    <section id="cursuri" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="grid gap-5 sm:grid-cols-3">
-        {FEATURES.map(({ Icon, title, text }) => (
-          <div key={title} className="rounded-2xl border border-white/10 bg-asphalt-900 p-6">
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-signal-400/10 text-signal-400">
-              <Icon className="h-6 w-6" />
-            </span>
-            <h3 className="mt-4 font-semibold text-white">{title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">{text}</p>
+    <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
+      <SectionHeading
+        index="01"
+        kicker="Conținut"
+        title="Trei tipuri de materiale, un singur scop: să lucrezi sigur pe tine."
+      >
+        Fiecare material pornește de la situații reale din proiectare și din șantier, nu de la
+        teoria din manual.
+      </SectionHeading>
+
+      <div className="grid md:grid-cols-3 md:divide-x md:divide-rule">
+        {RESOURCE_SECTIONS.map((s) => {
+          const count = resources.filter((r) => r.type === s.type).length;
+          return (
+            <Link
+              key={s.type}
+              href={catalogueHref({ type: s.type })}
+              className="group flex flex-col gap-4 border-b border-rule py-8 md:border-b-0 md:px-8 md:first:pl-0 md:last:pr-0"
+            >
+              <div className="flex items-center justify-between">
+                <TypeSign type={s.type} className="h-14 w-14" />
+                <span className="font-mono text-xs uppercase tracking-wider text-ink-3">
+                  {materialsLabel(count)}
+                </span>
+              </div>
+              <h3 className="font-display text-3xl font-bold tracking-tight">{s.label}</h3>
+              <p className="leading-relaxed text-ink-2">{s.description}</p>
+              <span className="mt-auto inline-flex items-center gap-2 pt-2 font-semibold">
+                <span className="group-hover:underline group-hover:decoration-signal group-hover:decoration-[3px] group-hover:underline-offset-4">
+                  Deschide {s.label.toLowerCase()}
+                </span>
+                <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function LearningPath() {
+  const path = getLearningPath();
+  const free = path.filter((r) => r.tier === "free").length;
+
+  return (
+    <section id="traseu" className="border-y border-rule bg-paper-raised">
+      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
+        <SectionHeading index="02" kicker="Traseu recomandat" title="Nu știi de unde să începi? Urmează traseul.">
+          {path.length} opriri, în ordinea în care îți folosesc: {free} materiale gratuite, apoi
+          primul curs aprofundat.
+        </SectionHeading>
+
+        <ol className="relative grid lg:grid-cols-5 lg:gap-5">
+          {/* the road: vertical on mobile, horizontal on desktop */}
+          <div aria-hidden className="absolute bottom-0 left-0 top-0 w-8 bg-asphalt lg:hidden">
+            <div className="mx-auto h-full w-[3px] bg-[repeating-linear-gradient(180deg,var(--signal)_0_16px,transparent_16px_28px)]" />
           </div>
-        ))}
+          <div aria-hidden className="absolute inset-x-0 top-0 hidden h-8 flex-col justify-center bg-asphalt lg:flex">
+            <div className="road-dash h-[3px]" />
+          </div>
+
+          {path.map((r, i) => (
+            <li key={r.slug} className="relative pb-8 pl-14 lg:pb-0 lg:pl-0 lg:pt-14">
+              <span
+                aria-hidden
+                className="absolute left-1 top-1 flex h-6 w-6 items-center justify-center rounded-[3px] bg-signal font-mono text-xs font-medium text-on-signal lg:left-0 lg:top-1"
+              >
+                {i + 1}
+              </span>
+              <Link href={`/r/${r.slug}`} className="group block">
+                <p className="font-mono text-xs uppercase tracking-wider text-ink-3">
+                  Oprirea {i + 1} · {getSection(r.type).singular}
+                </p>
+                <h3 className="mt-2 font-display text-2xl font-semibold leading-tight tracking-tight group-hover:underline group-hover:decoration-signal group-hover:decoration-[3px] group-hover:underline-offset-4">
+                  {r.title}
+                </h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{r.summary}</p>
+                <p className="mt-3 flex items-center gap-3 font-mono text-xs text-ink-3">
+                  <TierBadge tier={r.tier} />
+                  <span className="inline-flex items-center gap-1.5">
+                    <ClockIcon className="h-3.5 w-3.5" />
+                    {r.duration}
+                  </span>
+                </p>
+              </Link>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
 }
 
-function CatalogueSection() {
+function LatestArticles() {
   return (
-    <section id="catalog" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6">
-      <div className="mb-8 max-w-2xl">
-        <h2 className="text-3xl font-bold tracking-tight text-white">Catalog</h2>
-        <p className="mt-2 text-slate-400">
-          Filtrează după tipul de material și deschide ce te interesează.
-        </p>
-      </div>
-      <Catalogue resources={resources} />
-    </section>
-  );
-}
-
-function ArticlesTeaser() {
-  const latest = [...articles].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 3);
-  return (
-    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight text-white">Articole recente</h2>
-          <p className="mt-2 text-slate-400">Citește gratuit despre drumuri, autostrăzi și meserie.</p>
-        </div>
-        <Link href="/articole" className="shrink-0 text-sm font-semibold text-signal-400 hover:underline">
-          Vezi toate →
-        </Link>
-      </div>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {latest.map((article) => (
-          <ArticleCard key={article.slug} article={article} />
+    <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
+      <SectionHeading
+        index="03"
+        kicker="Articole"
+        title="Citește gratuit despre drumuri, autostrăzi și meserie."
+        action={
+          <Link href="/articole" className={button.secondary}>
+            Toate articolele
+            <ArrowIcon className="h-4 w-4" />
+          </Link>
+        }
+      />
+      <ul className="border-t border-rule">
+        {latestArticles(3).map((article) => (
+          <ArticleRow key={article.slug} article={article} />
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
 
-const PLANS = [
-  {
-    name: "Gratuit",
-    price: "0 lei",
-    period: "",
-    features: ["Acces la materialele gratuite", "Cursuri introductive", "Tips din teren selectate"],
-    cta: "Începe gratuit",
-    highlight: false,
-  },
-  {
-    name: "Premium",
-    price: "49 lei",
-    period: "/lună",
-    features: [
-      "Tot conținutul, fără limite",
-      "Cursuri avansate și normative",
-      "Materiale noi în fiecare lună",
-    ],
-    cta: "Treci pe Premium",
-    highlight: true,
-  },
+const FREE_FEATURES = [
+  "Toate materialele marcate „Gratuit”, complete",
+  "Traseul recomandat pentru început",
+  "Articolele de pe blog",
 ];
+
+const PREMIUM_FEATURES = [
+  "Cursurile aprofundate și normativele detaliate",
+  "Exemple de calcul pas cu pas",
+  "Materiale noi în fiecare lună",
+];
+
+function Check() {
+  return (
+    <span aria-hidden className="mt-1 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] bg-signal text-on-signal">
+      <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.4">
+        <path d="m3.5 8.5 3 3 6-7" />
+      </svg>
+    </span>
+  );
+}
 
 function Pricing() {
   return (
-    <section id="preturi" className="mx-auto max-w-5xl scroll-mt-20 px-4 py-16 sm:px-6">
-      <div className="mb-10 text-center">
-        <h2 className="text-3xl font-bold tracking-tight text-white">Prețuri simple</h2>
-        <p className="mt-2 text-slate-400">Începe gratuit. Treci pe Premium când ai nevoie de tot.</p>
-      </div>
-      <div className="grid gap-6 sm:grid-cols-2">
-        {PLANS.map((plan) => (
-          <div
-            key={plan.name}
-            className={`rounded-2xl border p-7 ${
-              plan.highlight
-                ? "border-signal-400/60 bg-gradient-to-b from-signal-400/10 to-transparent"
-                : "border-white/10 bg-asphalt-900"
-            }`}
-          >
-            <div className="flex items-baseline justify-between">
-              <h3 className="text-lg font-semibold text-white">{plan.name}</h3>
-              {plan.highlight && (
-                <span className="rounded-full bg-signal-400 px-2.5 py-1 text-xs font-semibold text-asphalt-950">
-                  Recomandat
-                </span>
-              )}
-            </div>
-            <p className="mt-4">
-              <span className="text-4xl font-bold text-white">{plan.price}</span>
-              <span className="text-slate-400">{plan.period}</span>
-            </p>
-            <ul className="mt-6 space-y-3 text-sm text-slate-300">
-              {plan.features.map((f) => (
-                <li key={f} className="flex items-start gap-2">
-                  <span className="mt-0.5 text-signal-400">✓</span>
-                  {f}
-                </li>
-              ))}
-            </ul>
-            <Link
-              href="#catalog"
-              className={`mt-7 block rounded-lg px-4 py-3 text-center text-sm font-semibold transition ${
-                plan.highlight
-                  ? "bg-signal-400 text-asphalt-950 hover:bg-signal-500"
-                  : "border border-white/15 text-white hover:bg-white/5"
-              }`}
-            >
-              {plan.cta}
-            </Link>
-          </div>
-        ))}
+    <section id="preturi" className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:pb-28">
+      <SectionHeading index="04" kicker="Prețuri" title="Gratuit de la început. Premium, în curând.">
+        Poți învăța fără cont și fără card. Abonamentul Premium se lansează în curând, pentru
+        materialele aprofundate.
+      </SectionHeading>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="flex flex-col rounded-[4px] border border-ink bg-paper-raised p-8">
+          <p className="font-mono text-xs uppercase tracking-wider text-ink-3">Disponibil acum</p>
+          <h3 className="mt-3 font-display text-3xl font-bold">Gratuit</h3>
+          <p className="mt-4 font-display text-6xl font-bold leading-none">0 lei</p>
+          <ul className="mt-8 flex-1 space-y-3">
+            {FREE_FEATURES.map((f) => (
+              <li key={f} className="flex gap-3 text-ink-2">
+                <Check />
+                {f}
+              </li>
+            ))}
+          </ul>
+          <Link href={catalogueHref({ tier: "free" })} className={`${button.primary} mt-8`}>
+            Începe acum
+            <ArrowIcon className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="flex flex-col rounded-[4px] bg-asphalt p-8 text-on-asphalt">
+          <p className="flex items-center justify-between font-mono text-xs uppercase tracking-wider text-on-asphalt-2">
+            Abonament
+            <span className="rounded-[3px] border border-signal px-2 py-0.5 text-signal">În curând</span>
+          </p>
+          <h3 className="mt-3 font-display text-3xl font-bold">Premium</h3>
+          <p className="mt-4 font-display text-6xl font-bold leading-none">
+            49 lei<span className="text-2xl font-semibold text-on-asphalt-2"> / lună</span>
+          </p>
+          <p className="mt-2 font-mono text-xs text-on-asphalt-2">preț orientativ la lansare</p>
+          <ul className="mt-6 flex-1 space-y-3">
+            {PREMIUM_FEATURES.map((f) => (
+              <li key={f} className="flex gap-3 text-on-asphalt-2">
+                <Check />
+                {f}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-8 rounded-[4px] border border-dashed border-on-asphalt-2/60 px-5 py-3 text-center font-semibold text-on-asphalt-2">
+            Disponibil în curând
+          </p>
+        </div>
       </div>
     </section>
   );
 }
 
-function CtaBanner() {
+function FirstStep() {
+  const first = getLearningPath()[0];
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-      <div className="overflow-hidden rounded-3xl border border-white/10 bg-asphalt-900 p-10 text-center">
-        <h2 className="text-2xl font-bold text-white sm:text-3xl">
-          Pune bazele carierei tale în infrastructură
-        </h2>
-        <p className="mx-auto mt-3 max-w-xl text-slate-400">
-          Materiale practice, scrise pentru ingineri la început de drum.
-        </p>
+    <section className="bg-signal text-on-signal">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.14em]">Primul pas · gratuit · {first.duration}</p>
+          <p className="mt-3 max-w-2xl font-display text-4xl font-bold leading-tight tracking-tight">
+            {first.title}
+          </p>
+        </div>
         <Link
-          href="#catalog"
-          className="mt-6 inline-block rounded-lg bg-signal-400 px-6 py-3 text-sm font-semibold text-asphalt-950 transition hover:bg-signal-500"
+          href={`/r/${first.slug}`}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[4px] bg-on-signal px-6 py-3.5 font-semibold text-signal transition-opacity hover:opacity-90"
         >
-          Explorează catalogul
+          Începe de aici
+          <ArrowIcon className="h-4 w-4" />
         </Link>
       </div>
     </section>

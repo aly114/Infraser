@@ -1,24 +1,52 @@
 import Link from "next/link";
+import { RESOURCE_SECTIONS } from "@/lib/content";
+import { catalogueHref } from "@/lib/catalogue";
+import { Logo } from "./Logo";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/10 bg-asphalt-950">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+    <footer className="bg-asphalt text-on-asphalt">
+      <div className="road-dash" aria-hidden />
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
-            <p className="text-lg font-bold text-white">Infraser</p>
-            <p className="mt-1 max-w-sm text-sm text-slate-400">
-              Învățare practică în infrastructură rutieră, pentru ingineri la început de drum.
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <Logo className="h-8 w-8" />
+              <span className="font-display text-2xl font-bold tracking-tight">Infraser</span>
+            </Link>
+            <p className="mt-4 max-w-sm leading-relaxed text-on-asphalt-2">
+              Învățare practică în infrastructură rutieră, pentru ingineri la început de drum. Tot
+              conținutul este în limba română.
             </p>
           </div>
-          <nav className="flex gap-6 text-sm text-slate-400">
-            <Link href="/#catalog" className="hover:text-white">Catalog</Link>
-            <Link href="/articole" className="hover:text-white">Articole</Link>
-            <Link href="/#preturi" className="hover:text-white">Prețuri</Link>
+
+          <nav aria-label="Navigare">
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-on-asphalt-2">Navigare</p>
+            <ul className="mt-4 space-y-2.5">
+              <li><Link href="/catalog" className="hover:text-signal">Catalog</Link></li>
+              <li><Link href="/articole" className="hover:text-signal">Articole</Link></li>
+              <li><Link href="/#traseu" className="hover:text-signal">Traseu recomandat</Link></li>
+              <li><Link href="/#preturi" className="hover:text-signal">Prețuri</Link></li>
+            </ul>
+          </nav>
+
+          <nav aria-label="Categorii">
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-on-asphalt-2">Categorii</p>
+            <ul className="mt-4 space-y-2.5">
+              {RESOURCE_SECTIONS.map((s) => (
+                <li key={s.type}>
+                  <Link href={catalogueHref({ type: s.type })} className="hover:text-signal">
+                    {s.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </nav>
         </div>
-        <div className="mt-8 border-t border-white/5 pt-6 text-xs text-slate-500">
-          © {new Date().getFullYear()} Infraser. Toate drepturile rezervate.
+
+        <div className="mt-12 flex flex-col gap-2 border-t border-asphalt-2 pt-6 font-mono text-xs text-on-asphalt-2 sm:flex-row sm:justify-between">
+          <p>© {new Date().getFullYear()} Infraser. Toate drepturile rezervate.</p>
+          <p>km 0+000 → primul tău proiect</p>
         </div>
       </div>
     </footer>

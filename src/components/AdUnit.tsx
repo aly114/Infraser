@@ -30,7 +30,7 @@ export function AdUnit({ slot, className }: { slot?: string; className?: string 
     if (process.env.NODE_ENV === "production") return null;
     return (
       <div
-        className={`flex min-h-24 items-center justify-center rounded-xl border border-dashed border-white/15 bg-white/5 text-xs text-slate-500 ${className ?? ""}`}
+        className={`flex min-h-24 items-center justify-center rounded-[4px] border border-dashed border-rule-strong font-mono text-xs uppercase tracking-wider text-ink-3 ${className ?? ""}`}
       >
         Spațiu publicitar
       </div>

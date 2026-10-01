@@ -88,10 +88,20 @@ export function getArticle(slug: string): Article | undefined {
   return articles.find((a) => a.slug === slug);
 }
 
+/** Articles, newest first. */
+export function latestArticles(count = articles.length): Article[] {
+  return [...articles].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, count);
+}
+
+/**
+ * "2026-05-20" -> "20 mai 2026". Dates are calendar days, so format them in UTC:
+ * otherwise a build machine west of UTC renders the previous day.
+ */
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("ro-RO", {
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "UTC",
   });
 }

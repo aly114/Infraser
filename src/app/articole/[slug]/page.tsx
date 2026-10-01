@@ -1,19 +1,45 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
-import { articles, getArticle, formatDate } from "@/lib/articles";
-import { AdUnit } from "@/components/AdUnit";
+import { articles, formatDate, getArticle, latestArticles } from "@/lib/articles";
 import { adSlots } from "@/lib/ads";
+import { OG_DEFAULTS } from "@/lib/site";
+import { AdUnit } from "@/components/AdUnit";
+import { ArticleRow } from "@/components/ArticleRow";
+import { ArrowLeftIcon } from "@/components/icons";
+
+/** The in-article ad goes after this many paragraphs, on articles long enough to have more. */
+const AD_AFTER_PARAGRAPHS = 3;
 
 export function generateStaticParams() {
   return articles.map((a) => ({ slug: a.slug }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
   const { slug } = await params;
   const article = getArticle(slug);
-  if (!article) return { title: "Infraser" };
-  return { title: `${article.title} — Infraser`, description: article.excerpt };
+  if (!article) return {};
+  const url = `/articole/${article.slug}`;
+  return {
+    title: article.title,
+    description: article.excerpt,
+    alternates: { canonical: url },
+    openGraph: {
+      ...OG_DEFAULTS,
+      type: "article",
+      title: article.title,
+      description: article.excerpt,
+      url,
+      publishedTime: article.date,
+      authors: [article.author],
+      tags: article.tags,
+    },
+  };
 }
 
 export default async function ArticlePage({
@@ -25,48 +51,72 @@ export default async function ArticlePage({
   const article = getArticle(slug);
   if (!article) notFound();
 
-  // Insert an in-article ad after the 2nd paragraph (only on longer articles).
-  const adAfter = article.content.length > 3 ? 2 : -1;
+  const showInlineAd = article.content.length > AD_AFTER_PARAGRAPHS;
+  const more = latestArticles()
+    .filter((a) => a.slug !== article.slug)
+    .slice(0, 2);
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <Link href="/articole" className="text-sm text-signal-400 hover:underline">
-        ← Toate articolele
-      </Link>
+    <article>
+      <header className="border-b border-rule">
+        <div className="mx-auto max-w-3xl px-4 pb-12 pt-10 sm:px-6">
+          <Link
+            href="/articole"
+            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-ink-3 hover:text-ink"
+          >
+            <ArrowLeftIcon className="h-3.5 w-3.5" />
+            Toate articolele
+          </Link>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        {article.tags.map((tag) => (
-          <span key={tag} className="rounded-full bg-white/5 px-2.5 py-1 text-xs text-slate-400">
-            {tag}
-          </span>
-        ))}
+          <ul className="mt-10 flex flex-wrap gap-2">
+            {article.tags.map((tag) => (
+              <li
+                key={tag}
+                className="rounded-[3px] border border-rule-strong px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-ink-3"
+              >
+                {tag}
+              </li>
+            ))}
+          </ul>
+
+          <h1 className="mt-5 font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl">
+            {article.title}
+          </h1>
+          <p className="mt-5 text-xl leading-relaxed text-ink-2">{article.excerpt}</p>
+          <p className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-wider text-ink-3">
+            <span>{article.author}</span>
+            <span aria-hidden>·</span>
+            <time dateTime={article.date}>{formatDate(article.date)}</time>
+            <span aria-hidden>·</span>
+            <span>{article.readingTime} de citit</span>
+          </p>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <div className="prose-road">
+          {article.content.map((para, i) => (
+            <Fragment key={i}>
+              <p>{para}</p>
+              {showInlineAd && i === AD_AFTER_PARAGRAPHS - 1 && <AdUnit slot={adSlots.article} />}
+            </Fragment>
+          ))}
+        </div>
+        <AdUnit slot={adSlots.article} className="mt-12" />
       </div>
 
-      <h1 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
-        {article.title}
-      </h1>
-      <div className="mt-3 flex items-center gap-3 text-sm text-slate-500">
-        <span>{article.author}</span>
-        <span className="h-1 w-1 rounded-full bg-slate-600" />
-        <span>{formatDate(article.date)}</span>
-        <span className="h-1 w-1 rounded-full bg-slate-600" />
-        <span>{article.readingTime}</span>
-      </div>
-
-      <div className="my-8 road-line" />
-
-      <div className="space-y-5 text-[15px] leading-8 text-slate-200">
-        {article.content.map((para, i) => (
-          <Fragment key={i}>
-            <p>{para}</p>
-            {i === adAfter && <AdUnit slot={adSlots.article} className="my-8" />}
-          </Fragment>
-        ))}
-      </div>
-
-      <div className="mt-10">
-        <AdUnit slot={adSlots.article} />
-      </div>
+      <section aria-labelledby="citeste-si" className="border-t border-rule bg-paper-raised">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <h2 id="citeste-si" className="font-display text-3xl font-bold tracking-tight">
+            Citește și
+          </h2>
+          <ul className="mt-6 border-t border-ink">
+            {more.map((a) => (
+              <ArticleRow key={a.slug} article={a} />
+            ))}
+          </ul>
+        </div>
+      </section>
     </article>
   );
 }
